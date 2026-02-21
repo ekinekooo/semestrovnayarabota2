@@ -1,0 +1,11 @@
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\bin\Debug\net8.0\MachiKoro.Common.deps.json
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\bin\Debug\net8.0\MachiKoro.Common.dll
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\bin\Debug\net8.0\MachiKoro.Common.pdb
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.AssemblyInfoInputs.cache
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.AssemblyInfo.cs
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.csproj.CoreCompileInputs.cache
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.dll
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\refint\MachiKoro.Common.dll
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.pdb
+C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\ref\MachiKoro.Common.dll

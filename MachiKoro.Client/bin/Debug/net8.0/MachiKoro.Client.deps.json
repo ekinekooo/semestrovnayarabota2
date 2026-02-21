@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "MachiKoro.Client/1.0.0": {
+        "dependencies": {
+          "MachiKoro.Common": "1.0.0"
+        },
+        "runtime": {
+          "MachiKoro.Client.dll": {}
+        }
+      },
+      "MachiKoro.Common/1.0.0": {
+        "runtime": {
+          "MachiKoro.Common.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "MachiKoro.Client/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "MachiKoro.Common/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
