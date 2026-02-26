@@ -17,6 +17,9 @@ public sealed class MainForm : Form
     private ListView lvPlayers=null!;
     private RichTextBox txtLog=null!;
 
+    // Game over popup tekrar tekrar çıkmasın diye
+    private string _lastGameOverInfo = "";
+
     public MainForm()
     {
         Text = "MachiKoroNet — WinForms Client";
@@ -64,9 +67,9 @@ public sealed class MainForm : Form
         gbLog.Controls.Add(txtLog);
 
         var right=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=3,ColumnCount=1};
-        right.RowStyles.Add(new RowStyle(SizeType.Absolute,210));
-        right.RowStyles.Add(new RowStyle(SizeType.Absolute,210));
-        right.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+ right.RowStyles.Add(new RowStyle(SizeType.Absolute,210));
+right.RowStyles.Add(new RowStyle(SizeType.Absolute,250));
+right.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         root.Controls.Add(right,1,0);
         root.SetRowSpan(right,2);
 
@@ -82,6 +85,20 @@ public sealed class MainForm : Form
         right.Controls.Add(gbGame,0,2);
         gbGame.Controls.Add(BuildGame());
     }
+
+    private sealed class CardOption
+{
+    public string Name { get; }
+    public int Price { get; }
+
+    public CardOption(string name, int price)
+    {
+        Name = name;
+        Price = price;
+    }
+
+    public override string ToString() => $"{Name} (${Price})";
+}
 
     private Control BuildConn()
     {
@@ -116,29 +133,35 @@ public sealed class MainForm : Form
     }
 
     private Control BuildLobby()
-    {
-        var p=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=5,Padding=new Padding(10)};
-        p.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,90));
-        p.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        p.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
-        p.RowStyles.Add(new RowStyle(SizeType.Absolute,30));
-        p.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        p.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        p.RowStyles.Add(new RowStyle(SizeType.Absolute,40));
-        p.Controls.Add(MakeLabel("RoomId:"),0,0);
-        txtRoomId=MakeTextBox("");
-        p.Controls.Add(txtRoomId,1,0);
-        p.Controls.Add(MakeLabel("Max:"),0,1);
-        numMaxPlayers=new NumericUpDown{Minimum=2,Maximum=4,Value=4,Dock=DockStyle.Fill};
-        p.Controls.Add(numMaxPlayers,1,1);
-        btnCreate=MakeButton("Create Room");
-        btnJoin=MakeButton("Join Room");
-        btnReady=MakeButton("Ready");
-        p.Controls.Add(btnCreate,0,2); p.SetColumnSpan(btnCreate,2);
-        p.Controls.Add(btnJoin,0,3); p.SetColumnSpan(btnJoin,2);
-        p.Controls.Add(btnReady,0,4); p.SetColumnSpan(btnReady,2);
-        return p;
-    }
+{
+    var p=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=5,Padding=new Padding(10)};
+    p.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,90));
+    p.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+
+    p.RowStyles.Add(new RowStyle(SizeType.Absolute,34));
+    p.RowStyles.Add(new RowStyle(SizeType.Absolute,34));
+    p.RowStyles.Add(new RowStyle(SizeType.Absolute,46));
+    p.RowStyles.Add(new RowStyle(SizeType.Absolute,46));
+    p.RowStyles.Add(new RowStyle(SizeType.Absolute,46));
+
+    p.Controls.Add(MakeLabel("RoomId:"),0,0);
+    txtRoomId=MakeTextBox("");
+    p.Controls.Add(txtRoomId,1,0);
+
+    p.Controls.Add(MakeLabel("Max:"),0,1);
+    numMaxPlayers=new NumericUpDown{Minimum=2,Maximum=4,Value=4,Dock=DockStyle.Fill};
+    p.Controls.Add(numMaxPlayers,1,1);
+
+    btnCreate=MakeButton("Create Room");
+    btnJoin=MakeButton("Join Room");
+    btnReady=MakeButton("Ready");
+
+    p.Controls.Add(btnCreate,0,2); p.SetColumnSpan(btnCreate,2);
+    p.Controls.Add(btnJoin,0,3); p.SetColumnSpan(btnJoin,2);
+    p.Controls.Add(btnReady,0,4); p.SetColumnSpan(btnReady,2);
+
+    return p;
+}
 
     private Control BuildGame()
     {
@@ -153,8 +176,15 @@ public sealed class MainForm : Form
         p.Controls.Add(btnRoll,0,0); p.SetColumnSpan(btnRoll,2);
         p.Controls.Add(MakeLabel("Buy:"),0,1);
         cmbBuy=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList};
-        cmbBuy.Items.AddRange(new object[]{"Wheat Field","Ranch","Bakery","Cafe","Forest","Convenience Store"});
-        cmbBuy.SelectedIndex=0;
+
+cmbBuy.Items.Add(new CardOption("Wheat Field", 1));
+cmbBuy.Items.Add(new CardOption("Ranch", 1));
+cmbBuy.Items.Add(new CardOption("Bakery", 1));
+cmbBuy.Items.Add(new CardOption("Cafe", 2));
+cmbBuy.Items.Add(new CardOption("Forest", 3));
+cmbBuy.Items.Add(new CardOption("Convenience Store", 2));
+
+cmbBuy.SelectedIndex=0;
         p.Controls.Add(cmbBuy,1,1);
         btnBuy=MakeButton("Buy Card");
         p.Controls.Add(btnBuy,0,2); p.SetColumnSpan(btnBuy,2);
@@ -172,6 +202,7 @@ public sealed class MainForm : Form
                     var user = string.IsNullOrWhiteSpace(txtUser.Text) ? "player1" : txtUser.Text.Trim();
                     await _svc.ConnectAsync(txtIp.Text.Trim(), (int)numPort.Value, user);
                     txtUser.Text = user;
+                    _lastGameOverInfo = ""; // yeni bağlantıda sıfırla
                     SetConnected(true);
                 }
                 else
@@ -191,13 +222,30 @@ public sealed class MainForm : Form
         btnJoin.Click += async (_,__) => { try { await _svc.JoinRoomAsync(txtRoomId.Text.Trim()); } catch (Exception ex) { UiLog("[ERROR] " + ex.Message); } };
         btnReady.Click += async (_,__) => { try { await _svc.ReadyAsync(true); } catch (Exception ex) { UiLog("[ERROR] " + ex.Message); } };
         btnRoll.Click += async (_,__) => { try { await _svc.RollAsync(); } catch (Exception ex) { UiLog("[ERROR] " + ex.Message); } };
-        btnBuy.Click += async (_,__) => { try { await _svc.BuyAsync(cmbBuy.SelectedItem?.ToString() ?? "Wheat Field"); } catch (Exception ex) { UiLog("[ERROR] " + ex.Message); } };
+        btnBuy.Click += async (_,__) =>
+{
+    try
+    {
+        var selected = cmbBuy.SelectedItem as CardOption;
+        await _svc.BuyAsync(selected?.Name ?? "Wheat Field");
+    }
+    catch (Exception ex)
+    {
+        UiLog("[ERROR] " + ex.Message);
+    }
+};
 
         _svc.OnLog += msg => BeginInvokeSafe(() => UiLog("[LOG] " + msg));
         _svc.OnError += msg => BeginInvokeSafe(() => UiLog("[ERROR] " + msg));
         _svc.OnDisconnected += () => BeginInvokeSafe(() => SetConnected(false));
-        _svc.OnRoomOk += ok => BeginInvokeSafe(() => { txtRoomId.Text = ok.roomId; UiLog("[ROOM] roomId=" + ok.roomId); });
+        _svc.OnRoomOk += ok => BeginInvokeSafe(() =>
+        {
+            txtRoomId.Text = ok.roomId;
+            UiLog("[ROOM] roomId=" + ok.roomId);
+            _lastGameOverInfo = ""; // yeni odada sıfırla
+        });
         _svc.OnRollRes += rr => BeginInvokeSafe(() => UiLog("[ROLL] sum=" + rr.sum));
+
         _svc.OnState += st => BeginInvokeSafe(() =>
         {
             lblTurn.Text = "Turn: " + st.currentPlayer + " | lastRoll=" + st.lastRollSum;
@@ -207,6 +255,16 @@ public sealed class MainForm : Form
             var myTurn = string.Equals((st.currentPlayer ?? "").Trim(), (_svc.Username ?? "").Trim(), StringComparison.OrdinalIgnoreCase);
             btnRoll.Enabled = _svc.IsConnected && st.started && myTurn && st.lastRollSum == 0;
             btnBuy.Enabled = _svc.IsConnected && st.started && myTurn && st.lastRollSum > 0;
+
+            
+            if (!string.IsNullOrWhiteSpace(st.info) &&
+                st.info.StartsWith("Game Over!", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(_lastGameOverInfo, st.info, StringComparison.Ordinal))
+            {
+                _lastGameOverInfo = st.info;
+                UiLog("[GAME OVER] " + st.info);
+                MessageBox.Show(this, st.info, "Game Result", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         });
 
         FormClosing += async (_,__) => { try { await _svc.DisconnectAsync(); } catch { } };
@@ -231,7 +289,7 @@ public sealed class MainForm : Form
         lblStatus.Text = connected ? "Status: Connected" : "Status: Disconnected";
         lblStatus.ForeColor = connected ? Color.LightGreen : Color.Silver;
 
-        // Bağlandıktan sonra kimlik alanlarını kilitle (karışıklık olmasın)
+        // Bağlandıktan sonra kimlik alanlarını kilitle 
         txtIp.Enabled = !connected;
         numPort.Enabled = !connected;
         txtUser.Enabled = !connected;
@@ -254,7 +312,7 @@ public sealed class MainForm : Form
     private GroupBox MakeGroup(string title) => new(){Text=title,Dock=DockStyle.Fill,ForeColor=Color.Gainsboro,BackColor=Color.FromArgb(18,18,20),Padding=new Padding(10)};
     private Label MakeLabel(string text) => new(){Text=text,Dock=DockStyle.Fill,ForeColor=Color.Gainsboro,TextAlign=ContentAlignment.MiddleLeft};
     private TextBox MakeTextBox(string text) => new(){Text=text,Dock=DockStyle.Fill,BackColor=Color.FromArgb(26,26,30),ForeColor=Color.White,BorderStyle=BorderStyle.FixedSingle};
-    private Button MakeButton(string text) => new(){Text=text,Dock=DockStyle.Fill,Height=38,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(40,40,46),ForeColor=Color.White};
+    private Button MakeButton(string text) => new(){Text=text,Dock=DockStyle.Fill,Height=42,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(40,40,46),ForeColor=Color.White};
 
     private void BeginInvokeSafe(Action a)
     {

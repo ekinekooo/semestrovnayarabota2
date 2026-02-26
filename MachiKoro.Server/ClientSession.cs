@@ -10,6 +10,8 @@ public sealed class ClientSession
     private readonly RoomManager _rooms;
     private readonly List<byte> _buffer = new();
 
+    private bool _leftOrClosed = false;
+
     public string Username { get; private set; } = "anon";
     public string RoomId { get; set; } = "";
 
@@ -42,9 +44,7 @@ public sealed class ClientSession
         }
         finally
         {
-            await _rooms.LeaveAsync(this);
-            try { _socket.Shutdown(SocketShutdown.Both); } catch { }
-            try { _socket.Close(); } catch { }
+            await CleanupAsync();
         }
     }
 
@@ -64,6 +64,23 @@ public sealed class ClientSession
             RoomId = RoomId,
             BodyJson = JsonSerializer.Serialize(dto)
         });
+    }
+
+    private async Task CleanupAsync()
+    {
+        if (_leftOrClosed) return;
+        _leftOrClosed = true;
+
+        try
+        {
+            await _rooms.LeaveAsync(this);
+        }
+        catch
+        {
+        }
+
+        try { _socket.Shutdown(SocketShutdown.Both); } catch { }
+        try { _socket.Close(); } catch { }
     }
 
     private async Task HandleAsync(CbpFrame f)
@@ -118,6 +135,14 @@ public sealed class ClientSession
                 RoomId = room.Id;
                 await room.JoinAsync(this);
 
+                await SendAsync(new CbpFrame
+                {
+                    Type = "ROOM_OK",
+                    From = "server",
+                    RoomId = room.Id,
+                    BodyJson = JsonSerializer.Serialize(new RoomOk { roomId = room.Id })
+                });
+
                 await room.BroadcastStateAsync(Username + " joined.");
                 break;
             }
@@ -166,23 +191,29 @@ public sealed class ClientSession
                     break;
                 }
 
-                try { await room.BuyAsync(this, req.card); }
-                catch (Exception ex) { await SendErrorAsync(ex.Message); }
+                try
+                {
+                    await room.BuyAsync(this, req.card);
+                }
+                catch (Exception ex)
+                {
+                    await SendErrorAsync(ex.Message);
+                }
 
                 break;
             }
 
             case "LEAVE":
             {
-                await _rooms.LeaveAsync(this);
-
                 await SendAsync(new CbpFrame
                 {
                     Type = "LEAVE_OK",
                     From = "server",
+                    RoomId = RoomId,
                     BodyJson = "{}"
                 });
 
+                await CleanupAsync();
                 break;
             }
 

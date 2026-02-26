@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MachiKoro.Common")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+244ff8c60f58e5fe800dc65f7e1728d514f2197c")]
 [assembly: System.Reflection.AssemblyProductAttribute("MachiKoro.Common")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MachiKoro.Common")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

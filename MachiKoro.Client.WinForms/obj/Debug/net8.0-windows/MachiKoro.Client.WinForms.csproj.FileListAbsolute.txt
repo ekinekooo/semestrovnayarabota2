@@ -16,3 +16,4 @@ C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Client.WinForms\obj\Debug\net8.0-wind
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Client.WinForms\obj\Debug\net8.0-windows\MachiKoro.Client.WinForms.pdb
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Client.WinForms\obj\Debug\net8.0-windows\MachiKoro.Client.WinForms.genruntimeconfig.cache
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Client.WinForms\obj\Debug\net8.0-windows\ref\MachiKoro.Client.WinForms.dll
+C:\Users\iemme\Desktop\machikoro\MachiKoro.Client.WinForms\obj\Debug\net8.0-windows\MachiKoro.Client.WinForms.sourcelink.json

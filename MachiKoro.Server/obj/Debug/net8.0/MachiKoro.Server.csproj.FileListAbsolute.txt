@@ -16,3 +16,4 @@ C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Server\obj\Debug\net8.0\refint\MachiK
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Server\obj\Debug\net8.0\MachiKoro.Server.pdb
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Server\obj\Debug\net8.0\MachiKoro.Server.genruntimeconfig.cache
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Server\obj\Debug\net8.0\ref\MachiKoro.Server.dll
+C:\Users\iemme\Desktop\machikoro\MachiKoro.Server\obj\Debug\net8.0\MachiKoro.Server.sourcelink.json

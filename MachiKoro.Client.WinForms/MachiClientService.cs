@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using MachiKoro.Common;
 
-namespace MachiKoro.Client.WinForms;
 
 public sealed class MachiClientService
 {

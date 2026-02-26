@@ -9,3 +9,4 @@ C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Com
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\refint\MachiKoro.Common.dll
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.pdb
 C:\Users\iemme\Desktop\MachiKoro\MachiKoro.Common\obj\Debug\net8.0\ref\MachiKoro.Common.dll
+C:\Users\iemme\Desktop\machikoro\MachiKoro.Common\obj\Debug\net8.0\MachiKoro.Common.sourcelink.json

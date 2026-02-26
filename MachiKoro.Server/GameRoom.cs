@@ -19,7 +19,7 @@ public sealed class GameRoom
     private int _lastRoll = 0;
     private readonly Random _rng = new();
 
-    private readonly Dictionary<string,int> _prices = new()
+    private readonly Dictionary<string, int> _prices = new()
     {
         ["Wheat Field"] = 1,
         ["Ranch"] = 1,
@@ -55,6 +55,7 @@ public sealed class GameRoom
     public async Task LeaveAsync(ClientSession s)
     {
         bool becameEmpty = false;
+        string? info = null;
 
         lock (_lock)
         {
@@ -62,14 +63,34 @@ public sealed class GameRoom
             _state.Remove(s.Username);
             s.RoomId = "";
 
-            if (_players.Count == 0) becameEmpty = true;
-            if (_turnIndex >= _players.Count) _turnIndex = 0;
+            if (_players.Count == 0)
+            {
+                becameEmpty = true;
+                _started = false;
+                _turnIndex = 0;
+            }
+            else
+            {
+                if (_turnIndex >= _players.Count) _turnIndex = 0;
+
+                // Eğer oyun sırasında biri çıktıysa ve tek kişi kaldıysa kazanan ilan et
+                if (_started && _players.Count == 1)
+                {
+                    var winner = _players[0].Username;
+                    _started = false;
+                    info = "Game Over! Winner: " + winner + " (other player left)";
+                }
+                else
+                {
+                    info = s.Username + " left.";
+                }
+            }
         }
 
         if (becameEmpty)
             _mgr.RemoveRoom(Id);
-        else
-            await BroadcastStateAsync(s.Username + " left.");
+        else if (info != null)
+            await BroadcastStateAsync(info);
     }
 
     public void SetReady(ClientSession s, bool ready)
@@ -128,6 +149,26 @@ public sealed class GameRoom
 
         ApplyIncome(sum, s.Username);
 
+       
+        string stateInfo;
+        lock (_lock)
+        {
+            var (eliminated, winner) = EliminateBankruptPlayersLocked();
+
+            if (!string.IsNullOrWhiteSpace(winner))
+            {
+                stateInfo = "Game Over! Winner: " + winner;
+                if (eliminated.Count > 0)
+                    stateInfo += " | Eliminated: " + string.Join(", ", eliminated);
+            }
+            else
+            {
+                stateInfo = "Rolled " + sum + ". Now buy one card.";
+                if (eliminated.Count > 0)
+                    stateInfo += " Eliminated: " + string.Join(", ", eliminated) + ".";
+            }
+        }
+
         await BroadcastAsync(new CbpFrame
         {
             Type = "ROLL_RES",
@@ -136,7 +177,7 @@ public sealed class GameRoom
             BodyJson = JsonSerializer.Serialize(new RollRes { d1 = d1, d2 = 0, sum = sum })
         });
 
-        await BroadcastStateAsync("Rolled " + sum + ". Now buy one card.");
+        await BroadcastStateAsync(stateInfo);
     }
 
     public async Task BuyAsync(ClientSession s, string card)
@@ -156,27 +197,65 @@ public sealed class GameRoom
         }
 
         int price = _prices[card];
+        string info;
 
         lock (_lock)
         {
-            var ps = _state[s.Username];
-            if (ps.Coins < price) throw new InvalidOperationException("Not enough coins");
+            if (!_state.TryGetValue(s.Username, out var ps))
+                throw new InvalidOperationException("Player state not found");
 
-            ps.Coins -= price;
-            if (!ps.Cards.ContainsKey(card)) ps.Cards[card] = 0;
-            ps.Cards[card] += 1;
+            if (ps.Coins < price)
+            {
+                info = "__NOT_ENOUGH_COINS__";
+            }
+            else
+            {
+                ps.Coins -= price;
+                if (!ps.Cards.ContainsKey(card)) ps.Cards[card] = 0;
+                ps.Cards[card] += 1;
 
-            _turnIndex = (_turnIndex + 1) % _players.Count;
-            _lastRoll = 0;
+                if (_players.Count > 0)
+                    _turnIndex = (_turnIndex + 1) % _players.Count;
+
+                _lastRoll = 0;
+
+                // Satın alma sonrası iflas/elenme + winner kontrolü
+                var (eliminated, winner) = EliminateBankruptPlayersLocked();
+
+                if (!string.IsNullOrWhiteSpace(winner))
+                {
+                    info = "Game Over! Winner: " + winner;
+                    if (eliminated.Count > 0)
+                        info += " | Eliminated: " + string.Join(", ", eliminated);
+                }
+                else
+                {
+                    info = s.Username + " bought " + card + ".";
+
+                    if (eliminated.Count > 0)
+                        info += " Eliminated: " + string.Join(", ", eliminated) + ".";
+
+                    if (_players.Count > 0)
+                        info += " Next turn: " + _players[_turnIndex].Username;
+                }
+            }
         }
 
-        await BroadcastStateAsync(s.Username + " bought " + card + ". Next turn: " + CurrentPlayerName());
+        if (info == "__NOT_ENOUGH_COINS__")
+        {
+            await s.SendErrorAsync("Not enough coins");
+            return;
+        }
+
+        await BroadcastStateAsync(info);
     }
 
     private void ApplyIncome(int sum, string active)
     {
         lock (_lock)
         {
+            if (!_state.ContainsKey(active)) return;
+
             if (sum == 3)
             {
                 foreach (var p in _state.Values)
@@ -207,16 +286,57 @@ public sealed class GameRoom
 
             if (sum == 2 || sum == 3)
             {
-                var act = _state[active];
-                act.Coins += (act.Cards.TryGetValue("Bakery", out var b) ? b : 0);
+                if (_state.TryGetValue(active, out var act))
+                    act.Coins += (act.Cards.TryGetValue("Bakery", out var b) ? b : 0);
             }
 
             if (sum == 4)
             {
-                var act = _state[active];
-                act.Coins += (act.Cards.TryGetValue("Convenience Store", out var cs) ? cs : 0) * 3;
+                if (_state.TryGetValue(active, out var act))
+                    act.Coins += (act.Cards.TryGetValue("Convenience Store", out var cs) ? cs : 0) * 3;
             }
         }
+    }
+
+    
+    private (List<string> eliminated, string? winner) EliminateBankruptPlayersLocked()
+    {
+        var eliminated = new List<string>();
+
+        for (int i = _players.Count - 1; i >= 0; i--)
+        {
+            var session = _players[i];
+
+            if (!_state.TryGetValue(session.Username, out var ps))
+                continue;
+
+            if (ps.Coins > 0)
+                continue; // 0 ve altı elenecek
+
+            eliminated.Add(session.Username);
+
+            _players.RemoveAt(i);
+            _state.Remove(session.Username);
+            session.RoomId = "";
+
+            if (i < _turnIndex) _turnIndex--;
+        }
+
+        if (_players.Count == 0)
+        {
+            _turnIndex = 0;
+            _started = false;
+            return (eliminated, null);
+        }
+
+        if (_turnIndex >= _players.Count)
+            _turnIndex = 0;
+
+        string? winner = (_started && _players.Count == 1) ? _players[0].Username : null;
+        if (winner != null)
+            _started = false;
+
+        return (eliminated, winner);
     }
 
     public async Task BroadcastStateAsync(string info)
@@ -259,8 +379,8 @@ public sealed class GameRoom
     {
         public string Name { get; }
         public int Coins { get; set; }
-        public Dictionary<string,int> Cards { get; } = new();
-        public Dictionary<string,bool> Landmarks { get; } = new();
+        public Dictionary<string, int> Cards { get; } = new();
+        public Dictionary<string, bool> Landmarks { get; } = new();
         public bool Ready { get; set; }
 
         private PlayerState(string name) { Name = name; }
